@@ -2,6 +2,8 @@
 
 Four raw CSVs in, one de-identified DuckDB store out, queried only through counts.
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams of the system and data pipeline.
+
 ## Setup (Python 3.11+, about 4 GB free RAM)
 
     python -m venv .venv
