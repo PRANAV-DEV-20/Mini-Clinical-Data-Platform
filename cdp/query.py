@@ -115,6 +115,12 @@ def count(con, cohort: Cohort) -> dict:
         return {"suppressed": True, "count": None,
                 "reason": f"the group or its complement has fewer than {MIN_COUNT} patients"}
     result = {"suppressed": False, "count": n}
+    # Evidence ledger: every patient is exactly one of these. Shown only if no part is 1 to 9,
+    # because a hidden part could otherwise be recovered by subtraction.
+    evidence = {"eligible": values["lower"], "excluded": total - values["upper"],
+                "unresolved": values["upper"] - values["lower"]}
+    if all(part == 0 or part >= MIN_COUNT for part in evidence.values()):
+        result["evidence"] = evidence
     gaps = (n - values["lower"], values["upper"] - n)
     if gaps == (0, 0):
         result["integrity"] = {"status": "no_rejected_record_can_change_this_count"}

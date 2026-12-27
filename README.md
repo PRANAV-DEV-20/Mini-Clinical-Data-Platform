@@ -27,6 +27,10 @@ The pseudonym key is created once at `.secrets/pseudonym.key` (or set `CDP_KEY`)
 
 On Windows PowerShell, use `python -m cdp serve` and the /docs page for custom queries (quoting differs).
 
+Each answer also splits all patients into `eligible` (qualifies whatever the rejected rows say),
+`excluded` and `unresolved`. `report.json` records a SHA-256 of each input file and the `as_of` date:
+same files, key and `--as-of` give the same result.
+
 ## Rules
 
 | Case | Action |
@@ -57,6 +61,7 @@ read = kept + rejected + removed.
 
 `POST /count` accepts only: `diagnosis` (SNOMED), `drug` (generic), `lab` {code, op, value to 1 decimal},
 `min_age_at_first_drug`, `lab_after_first_drug`. A count is refused when the group **or the rest of
-the patients** is under 10.
+the patients** is under 10. The HTTP API also refuses a cohort that differs from an earlier released
+one by 1 to 9 patients (`cdp/guard.py`). The local CLI is the data steward's tool and does not.
 
 Data: Coherent Data Set, MITRE, CC BY 4.0. Data files are not included.

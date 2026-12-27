@@ -248,3 +248,40 @@ def test_withheld_text_is_recorded(build):
                                  "CODE": "1-1", "VALUE": "a one-off note", "TYPE": "text"})
     report = build(data)[0]
     assert reasons(report, "observations", "repaired") == {"rare_text_withheld": 1}
+
+
+def test_overlapping_queries_cannot_isolate_a_few_patients(build):
+    data = fx.base()
+    add_patient(data, 600, value="5.75")
+    add_patient(data, 601, value="5.75")            # only these two separate > 5.7 from > 5.8
+    _, out, _ = build(data)
+
+    def ask(client, value):
+        return client.post("/count", json={"lab": {"code": "4548-4", "op": ">", "value": value}}).json()
+
+    client = TestClient(create_app(out))
+    assert ask(client, 5.7)["count"] == 22
+    assert ask(client, 5.8) == {"suppressed": True, "count": None, "reason": ask(client, 5.8)["reason"]}
+    assert ask(TestClient(create_app(out)), 5.8)["suppressed"]     # survives a restart
+    assert client.get("/research-question").json()["count"] == 22  # approved question stays open
+
+
+def test_evidence_ledger_accounts_for_every_patient(build):
+    data = fx.base()
+    for n in range(500, 512):                       # 12 patients whose eligibility is unknowable
+        add_patient(data, n, birth="")
+    report, _, _ = build(data)
+    assert report["research_question"]["evidence"] == {"eligible": 20, "excluded": 15, "unresolved": 12}
+
+
+def test_evidence_ledger_is_hidden_when_a_part_is_small(build):
+    data = fx.base()
+    add_patient(data, 500, birth="")
+    assert "evidence" not in build(data)[0]["research_question"]
+
+
+def test_same_inputs_give_same_fingerprints_and_answer(build, tmp_path):
+    first, _, folder = build(fx.base())
+    second = run(folder, tmp_path / "again", tmp_path / "key", as_of="2026-12-31")
+    for key in ("inputs_sha256", "research_question", "files", "as_of"):
+        assert first[key] == second[key]
