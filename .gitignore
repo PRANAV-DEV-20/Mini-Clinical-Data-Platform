@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.secrets/
+out*/
+*.csv
+*.zip
+*.duckdb
+.venv/
+coherent-clinical-data-csv/
