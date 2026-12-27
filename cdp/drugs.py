@@ -18,7 +18,7 @@ def ingredients(description: str) -> list[str]:
     found = set()
     for part in re.split(r"\s+/\s+", text):
         part = PREFIX.sub("", " ".join(part.split()))
-        name = re.split(r"(?<!\S)\d", part)[0]          # stop at the strength
+        name = re.split(r"(?<!\S)\d", part)[0]          # Ignore strength/dosage tokens after the ingredient name.
         name = FORMS.sub("", name)
         words = [w for w in name.split() if w not in SALTS]
         name = " ".join(words) or name.strip()
@@ -27,5 +27,5 @@ def ingredients(description: str) -> list[str]:
     for brand in brands:
         found.update(BRANDS.get(brand.strip(), []))
     if re.search(r"\bmetformin\b", description.lower()):
-        found.add("metformin")                          # never miss the study drug
+        found.add("metformin")                          # Ensure the study drug is captured even when parsing is ambiguous.
     return sorted(found)

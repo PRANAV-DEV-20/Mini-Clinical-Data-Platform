@@ -1,6 +1,7 @@
 """ingest -> clean -> de-identify -> verify -> publish (atomically)."""
 import csv
 import datetime as dt
+import hashlib
 import json
 import shutil
 import time
@@ -48,6 +49,8 @@ def run(data: Path, out: Path, key_file: Path, shift=True, as_of=None) -> dict:
     staging.mkdir(parents=True)
     try:
         report = _publish(con, staging, key, shift, read)
+        report["as_of"] = as_of
+        report["inputs_sha256"] = {f"{t}.csv": _sha256(data / f"{t}.csv") for t in FILES}
         report["seconds"] = round(time.perf_counter() - started, 1)
         (staging / "report.json").write_text(json.dumps(report, indent=2))
         shutil.rmtree(out, ignore_errors=True)
@@ -55,6 +58,12 @@ def run(data: Path, out: Path, key_file: Path, shift=True, as_of=None) -> dict:
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     return report
+
+
+def _sha256(path: Path) -> str:
+    """Fingerprint of an input file, so a result can be traced to the exact bytes it came from."""
+    with open(path, "rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def _publish(con, staging, key, shift, read) -> dict:

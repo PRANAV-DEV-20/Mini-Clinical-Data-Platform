@@ -10,10 +10,10 @@ from .drugs import ingredients
 DATE_PATTERN = (r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$")
 
 MACROS = f"""
--- The calendar date exactly as written: no time-zone conversion.
+-- Extract the calendar date as written (YYYY-MM-DD) without time-zone conversion.
 CREATE MACRO day_of(s) AS CASE WHEN regexp_full_match(s, '{DATE_PATTERN[1:-1]}')
     THEN try_cast(left(s, 10) AS DATE) END;
--- least() ignores NULLs, so an unknown birth date must be handled first or it becomes {AGE_CAP}.
+-- Age in whole years on a calendar date, top-coded at {AGE_CAP}. Unknown birth dates remain NULL.
 CREATE MACRO age_on(birth, d) AS CASE WHEN birth IS NOT NULL THEN least({AGE_CAP}, year(d) - year(birth)
     - CASE WHEN (month(d), day(d)) < (month(birth), day(birth)) THEN 1 ELSE 0 END) END;
 """
@@ -86,7 +86,7 @@ def clean_medications(con, as_of):
 
 
 def _finish_interval(con, table):
-    """A bad STOP does not invalidate a good START: null the STOP and keep the row."""
+    """Keep a valid START event when STOP is invalid or inconsistent; clear STOP and record the repair."""
     _log_dropped(con, table, f"{table}_checked", "reason")
     con.execute(f"""INSERT INTO ledger SELECT '{table}', line, 'repaired',
         CASE WHEN day_of(stop) IS NULL THEN 'invalid_stop_nulled' ELSE 'stop_before_start_nulled' END
@@ -111,7 +111,7 @@ def clean_observations(con, as_of):
             AND (? = '*' OR code = ?) AND (?::DOUBLE IS NULL OR num < ?::DOUBLE)""",
                     [correct, written, code, code, below, below])
 
-    # One unit per test: HbA1c is pinned to %, every other code takes its most common unit.
+    # Normalize to one unit per observation code. HbA1c is fixed to percent; other codes use their most common valid unit.
     con.execute(f"""CREATE TABLE canonical AS
         SELECT code, units AS unit FROM obs1 WHERE reason IS NULL AND is_numeric
         AND code <> '{HBA1C_LOINC}' GROUP BY code, units

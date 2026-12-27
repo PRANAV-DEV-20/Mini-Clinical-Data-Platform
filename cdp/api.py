@@ -6,7 +6,8 @@ from pathlib import Path
 import duckdb
 from fastapi import FastAPI
 
-from .query import RESEARCH_QUESTION, Cohort, count
+from .guard import OverlapGuard
+from .query import RESEARCH_QUESTION, Cohort
 
 
 def create_app(store: Path) -> FastAPI:
@@ -14,10 +15,11 @@ def create_app(store: Path) -> FastAPI:
     if not database.is_file():
         raise FileNotFoundError("no research store: run the pipeline first")
     app = FastAPI(title="Mini Clinical Data Platform")
+    guard = OverlapGuard(store)
 
     def answer(cohort: Cohort) -> dict:
         with duckdb.connect(str(database), read_only=True) as con:
-            result = count(con, cohort)
+            result = guard.answer(con, cohort)
         with open(Path(store) / "audit.log", "a") as log:
             log.write(json.dumps({"at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                                   "query": cohort.model_dump(exclude_none=True),

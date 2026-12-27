@@ -90,6 +90,21 @@ def main():
         print(f"  {json.dumps(probe)}\n  -> {client.post('/count', json=probe).json()}")
         print("\n=== query 6: asking for a patient id ===")
         print(f"  -> HTTP {client.post('/count', json={'patient': person['ID']}).status_code} (no such filter)")
+        print("\n=== overlapping queries: nudge the threshold to isolate a few patients ===")
+        shown = client.get("/research-question").json().get("count")
+        print(f"  HbA1c > 5.7  -> {shown}")
+        for tenths in range(58, 251):
+            query = {"diagnosis": "44054006", "drug": "metformin", "min_age_at_first_drug": 18,
+                     "lab": {"code": "4548-4", "op": ">", "value": tenths / 10},
+                     "lab_after_first_drug": True}
+            answer = client.post("/count", json=query).json()
+            if answer["suppressed"]:
+                print(f"  HbA1c > {tenths / 10}  -> REFUSED: {answer['reason']}")
+                break
+            if answer["count"] != shown:          # print only when the answer moves
+                shown = answer["count"]
+                print(f"  HbA1c > {tenths / 10}  -> {shown}")
+
         break_every_prescription(source, tmp / "dirty")
         broken = run(tmp / "dirty", tmp / "broken", tmp / "key")
         print("\n=== cohort integrity: a prescription feed sends impossible dates ===")

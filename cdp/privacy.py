@@ -43,7 +43,7 @@ class LeakGate:
 
     def __init__(self, con):
         self.words, self.phrases = set(), set()
-        self.allowed = set()    # drug names shared by many patients
+        self.allowed = set()    # Drug names shared by many patients are allowed to pass the leak gate.
         cols = ", ".join(f'"{c}"' for c in IDENTIFIER_COLUMNS)
         for row in con.execute(f"SELECT {cols} FROM raw_patients").fetchall():
             for value in row:

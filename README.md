@@ -65,3 +65,23 @@ the patients** is under 10. The HTTP API also refuses a cohort that differs from
 one by 1 to 9 patients (`cdp/guard.py`). The local CLI is the data steward's tool and does not.
 
 Data: Coherent Data Set, MITRE, CC BY 4.0. Data files are not included.
+
+## Engineering areas covered
+
+| Area | What is done | Where to look |
+|---|---|---|
+| Data quality | Reason code for every rejected or changed row; rows must reconcile | `cdp/rules.py`, `rejections.csv` |
+| Privacy controls | Keyed pseudonyms, leak check, small-count and overlap refusal (not a compliance certification) | `cdp/privacy.py`, `cdp/guard.py` |
+| Backend design | Staging, rules, store and count-only API kept in separate modules | `cdp/pipeline.py`, `cdp/api.py` |
+| Reliability | Atomic publish, input fingerprints, tests, second independent count | `tests/`, `crosscheck.py` |
+
+## Bugs found and fixed
+
+| Bug | How it was found | Fix |
+|---|---|---|
+| Valid lab rows rejected (14,670) and 10 globulin values multiplied by 10 | Rejection counts on the real data, then a per-unit table | Written relabel rules that leave the number unchanged |
+| Missing birth date treated as age 90 | A failing test: DuckDB `least()` ignores NULL | Handle unknown birth date first |
+| A range could show a count under 10 | Code review while building the demo | Each shown number must pass suppression |
+| Blanked text was not recorded | Comparing the work with the brief | Logged as `rare_text_withheld` |
+| `--out` could delete an unrelated folder | Code review | Only folders created by the pipeline are replaced |
+| A patient named like a drug would erase the drug | Code review | Names shared by 10 or more patients are kept |

@@ -37,7 +37,7 @@ def load_table(con, folder: Path, table: str) -> int:
                 if span > MAX_RECORD_LINES:
                     raise InputError(f"{table}.csv line {line}: unbalanced quote")
                 if not record:
-                    continue  # completely empty line, not a record
+                    continue
                 total += 1
                 if len(record) != len(header) or any("\ufffd" in v for v in record):
                     con.execute("INSERT INTO ledger VALUES (?, ?, 'rejected', 'malformed_row')",
